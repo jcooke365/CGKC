@@ -10,6 +10,9 @@ The files to upload are in **CGKC-web.zip** (the contents of the `www` folder).
 
 ## Step 1 – Put it online (pick one, all free)
 
+**Already done:** this repository publishes itself to **https://jcooke365.github.io/CGKC/** using GitHub Pages.
+Just send that link. The options below are only needed for hosting somewhere else.
+
 ### Option A: Netlify Drop (easiest, about 2 minutes, nothing to install)
 1. On a computer, unzip **CGKC-web.zip** into a folder.
 2. Go to **app.netlify.com/drop** and create a free account (sign in with email or Google).
