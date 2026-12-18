@@ -39,6 +39,15 @@
 </header>
 
 <main>
+  <!-- Disclaimer: always shown, cannot be dismissed -->
+  <section class="disclaimer" role="note" aria-label="Disclaimer">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20L12 3Z"/><path d="M12 10v4.5M12 17.2v.3"/></svg>
+    <div>
+      <b>Unofficial – quick reference only</b>
+      <span>Not an official tool, T.O. or approved weight and balance source. Verify every result against the current T.O.s. Any decision made while using this app is the sole responsibility of the user, not the app's creator.</span>
+    </div>
+  </section>
+
   <!-- Install prompt (web version only) -->
   <section class="install" id="install" hidden>
     <div class="install-txt">
@@ -122,7 +131,9 @@
       <div class="seg" id="themeSeg"><button type="button" data-v="system">System</button><button type="button" data-v="light">Light</button><button type="button" data-v="dark">Dark</button></div>
     </div>
     <p>Calculations reproduce the KC-135 CG Calculator spreadsheet (Version 1.0), based on T.O. 1C-135-5-2 (Change 8, 1 May 96) and the -2-2 series technical order, created by Jeff Guesman (Maine ANG) and approved/distributed by OC-ALC, Tinker AFB OK.</p>
-    <p>%MAC = (C.G. arm − 786.2) ÷ 2.419. Above 37% MAC is flagged as exceeding the aft C.G. limit; otherwise use T.O. limits. KC-135A/D/E/R/T. Always verify results against the current technical orders.</p>
+    <p>%MAC = (C.G. arm − 786.2) ÷ 2.419. Above 37% MAC is flagged as exceeding the aft C.G. limit; otherwise use T.O. limits. KC-135A/D/E/R/T.</p>
+    <p><b>Disclaimer:</b> CGKC is unofficial and is provided as a quick reference only, with no warranty of any kind. It is not an official tool, technical order or approved weight and balance source, and it is not endorsed by the U.S. Air Force or any government agency. Always verify results against the current technical orders. Any decision made while using this app, and any consequence of it, is the sole responsibility of the user, not the app's creator.</p>
+    <p class="ver">CGKC version <span id="appVersion"></span></p>
   </section>
 </main>
 

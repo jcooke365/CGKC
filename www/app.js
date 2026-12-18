@@ -1,5 +1,6 @@
 (function () {
   'use strict';
+  var APP_VERSION = '1.1.0';
   var KEY = 'cgkc.v1', THEME_KEY = 'cgkc.theme', SEC_KEY = 'cgkc.sections';
   var $ = function (id) { return document.getElementById(id); };
   var fmt = function (n, d) {
@@ -209,6 +210,7 @@
     var errs = $('errors');
     errs.innerHTML = '';
     r.errors.forEach(function (e) { var li = document.createElement('li'); li.textContent = e; errs.appendChild(li); });
+    r.warnings.forEach(function (w) { var li = document.createElement('li'); li.className = 'warn'; li.textContent = '⚠ ' + w; errs.appendChild(li); });
 
     // dock
     $('dockMac').textContent = r.percentMAC === null ? '–' : fmt(r.percentMAC, 1) + '%';
@@ -245,7 +247,8 @@
         var b64 = doc.output('datauristring').split(',')[1];
         fs.writeFile({ path: name, data: b64, directory: 'CACHE' })
           .then(function (res) {
-            return share.share({ title: name, text: 'CGKC C.G. report' + (meta.tail ? ' - ' + meta.tail : ''), url: res.uri, dialogTitle: 'Save or share PDF' });
+            // Share the file only (no text), so every target app receives the PDF itself.
+            return share.share({ title: name, files: [res.uri], dialogTitle: 'Save or share PDF' });
           })
           .then(function () { toast('Report ready: ' + name); })
           .catch(function (e) { if (!/cancel/i.test(String(e && e.message))) toast('Could not save PDF: ' + (e && e.message || e)); })
@@ -305,7 +308,7 @@
     var iOS = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
     var shareIcon = '<svg viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4M6 11H5v10h14V11h-1"/></svg>';
     if (iOS) {
-      var safari = !/CriOS|FxiOS|EdgiOS|GSA\//.test(ua);
+      var safari = /Safari\//.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS|GSA\/|FBAN|FBAV|Instagram|LinkedInApp|Line\/|Snapchat|MicroMessenger/.test(ua);
       how.innerHTML = safari
         ? 'Tap ' + shareIcon + ' <b>Share</b>, then <b>Add to Home Screen</b>. Works offline afterwards.'
         : 'Open this page in <b>Safari</b>, tap ' + shareIcon + ' <b>Share</b>, then <b>Add to Home Screen</b>.';
@@ -328,6 +331,7 @@
     });
   })();
 
+  $('appVersion').textContent = APP_VERSION;
   applyTheme();
   load();
   update();

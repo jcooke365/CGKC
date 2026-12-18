@@ -1,7 +1,7 @@
 /* CGKC service worker: makes the app work offline after the first visit.
  * Network-first, so people always get the newest version when they have signal,
  * and the cached copy when they don't. Bump VERSION when you publish changes. */
-var VERSION = 'cgkc-v3';
+var VERSION = 'cgkc-v4';
 var FILES = ['./', 'index.html', 'style.css', 'app.js', 'calc.js', 'pdf.js', 'manifest.webmanifest',
   'vendor/jspdf.umd.min.js', 'vendor/jspdf.plugin.autotable.min.js',
   'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/favicon-32.png'];

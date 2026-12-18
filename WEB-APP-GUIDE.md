@@ -1,5 +1,11 @@
 # CGKC as a free web app (iPhone + Android, no app store, no fees)
 
+> [!WARNING]
+> **UNOFFICIAL – QUICK REFERENCE ONLY.** CGKC is not an official tool, technical order or approved weight and balance
+> source, and it is not endorsed by the U.S. Air Force or any government agency. It is provided as is, with no warranty of any kind.
+> Verify every result against the current technical orders. **Any decision made while using this app, and any consequence of it,
+> is the sole responsibility of the user, not the app's creator.**
+
 CGKC also runs as an installable web app. You put the files on a free website once,
 send people the link, and they add it to their home screen. It then opens full-screen
 with its own icon like a normal app and **works offline** (no signal needed after the first visit).

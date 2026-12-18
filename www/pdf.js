@@ -9,6 +9,22 @@
       LINE = [226, 232, 240], SOFT = [244, 247, 251], GREEN = [22, 128, 61], RED = [200, 37, 27],
       GREEN_BG = [229, 246, 236], RED_BG = [253, 232, 230];
 
+  var DISCLAIMER = 'UNOFFICIAL - QUICK REFERENCE ONLY. CGKC is not an official tool, technical order or approved weight and balance source. ' +
+    'Verify every result against the current T.O.s. Any decision made while using this app is the sole responsibility of the user, not the app\'s creator.';
+
+  // The built-in PDF font (Helvetica, WinAnsi) can only draw Latin characters. Anything else
+  // (emoji, other scripts) would print as garbage, so it is replaced with "?".
+  var WINANSI_EXTRA = '\u20AC\u201A\u0192\u201E\u2026\u2020\u2021\u02C6\u2030\u0160\u2039\u0152\u017D\u2018\u2019\u201C\u201D\u2022\u2013\u2014\u02DC\u2122\u0161\u203A\u0153\u017E\u0178';
+  function clean(str) {
+    return Array.from(String(str == null ? '' : str)).map(function (ch) {
+      var c = ch.codePointAt(0);
+      if (c === 9 || c === 10) return ' ';
+      if ((c >= 32 && c < 127) || (c >= 160 && c <= 255) || WINANSI_EXTRA.indexOf(ch) >= 0) return ch;
+      if (c === 0x2212) return '-';
+      return '?';
+    }).join('').trim();
+  }
+
   function f(n, d) {
     if (n === null || n === undefined || !isFinite(n)) return '-';
     return n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -40,8 +56,8 @@
     // ---- Info strip ----
     var y = 94;
     var info = [
-      ['TAIL NUMBER', meta.tail || '-'],
-      ['PREPARED BY', meta.preparedBy || '-'],
+      ['TAIL NUMBER', clean(meta.tail) || '-'],
+      ['PREPARED BY', clean(meta.preparedBy) || '-'],
       ['FUEL DENSITY', f(r.density, 2) + ' lb/gal'],
       ['DATE', date.toLocaleDateString('en-US', { day: '2-digit', month: 'short', year: 'numeric' })]
     ];
@@ -53,6 +69,17 @@
       doc.text(doc.splitTextToSize(String(it[1]), colW - 8)[0], x, y + 16);
     });
     y += 30;
+
+    // ---- Disclaimer ----
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(8);
+    var dLines = doc.splitTextToSize(DISCLAIMER.replace(/^UNOFFICIAL - QUICK REFERENCE ONLY\. /, ''), CW - 24);
+    var dH = 12 + 11 + dLines.length * 10 + 4;
+    doc.setFillColor(255, 247, 224); doc.setDrawColor(243, 212, 138); doc.setLineWidth(0.8);
+    doc.roundedRect(M, y, CW, dH, 5, 5, 'FD');
+    doc.setTextColor(120, 70, 5);
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5); doc.text('UNOFFICIAL - QUICK REFERENCE ONLY', M + 12, y + 14);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.text(dLines, M + 12, y + 25);
+    y += dH + 12;
 
     // ---- Result box ----
     var boxH = 118;
@@ -112,7 +139,7 @@
     // 1. Basic aircraft
     table('1.  Basic Aircraft', {
       head: [['Item', 'Weight (lb)', 'Moment (/1000)']],
-      body: [['Basic weight / basic moment', f(+input.basicWeight, 0), f(+input.basicMoment, 1)]],
+      body: [['Basic weight / basic moment', f(r.basicWeight, 0), f(r.basicMoment, 1)]],
       columnStyles: { 1: right, 2: right }
     });
 
@@ -132,7 +159,7 @@
     // 3. Cargo
     var cargoRows = r.cargo.filter(function (c) { return c.moment !== null; });
     var cargoBody = cargoRows.length ? cargoRows.map(function (c, i) {
-      return [c.desc || ('Item ' + (i + 1)), c.weight < 0 ? 'Removed' : 'Added', f(c.weight, 0), f(c.arm, 1), f(c.moment, 1)];
+      return [clean(c.desc) || ('Item ' + (i + 1)), c.weight < 0 ? 'Removed' : 'Added', f(c.weight, 0), f(c.arm, 1), f(c.moment, 1)];
     }) : [[{ content: 'No cargo or equipment changes', colSpan: 5, styles: { textColor: MUTE, fontStyle: 'italic' } }]];
     table('3.  Cargo / Equipment Changes', {
       head: [['Item', 'Action', 'Weight (lb)', 'Arm (in)', 'Moment (/1000)']],
@@ -149,7 +176,7 @@
     table('4.  Weight & Moment Summary', {
       head: [['', 'Weight (lb)', 'Moment (/1000)']],
       body: [
-        ['Basic aircraft', f(+input.basicWeight, 0), f(+input.basicMoment, 1)],
+        ['Basic aircraft', f(r.basicWeight, 0), f(r.basicMoment, 1)],
         ['+ Fuel', f(r.fuelWeight, 0), f(r.fuelMoment, 1)],
         ['+/- Cargo / equipment', f(r.cargoWeight, 0), f(r.cargoMoment, 1)]
       ],
@@ -183,7 +210,12 @@
     doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor.apply(doc, MUTE);
     doc.text(doc.splitTextToSize('Fuel arms are computed from the T.O. tank curves using gallons = weight x 2 / density for the paired wing tanks ' +
       '(reserves and mains) and weight / density for the body tanks. Forward C.G. limits: use T.O. limits.', CW), M, y);
-    y += 34;
+    y += 30;
+    if (r.warnings && r.warnings.length) {
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5); doc.setTextColor(161, 92, 7);
+      var wl = doc.splitTextToSize('Warning: ' + r.warnings.map(clean).join(' '), CW);
+      doc.text(wl, M, y); y += wl.length * 11 + 4;
+    }
 
     // ---- Signature block ----
     if (y > H - 110) { doc.addPage(); y = 60; }
@@ -200,10 +232,10 @@
       doc.setPage(p);
       doc.setDrawColor.apply(doc, LINE); doc.setLineWidth(0.5); doc.line(M, H - 38, W - M, H - 38);
       doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.setTextColor.apply(doc, MUTE);
-      doc.text('Based on T.O. 1C-135-5-2 (Change 8, 1 May 96) and the -2-2 series T.O.  KC-135A/D/E/R/T.', M, H - 26);
-      doc.text('Always verify results against the current technical orders.', M, H - 17);
+      doc.text('UNOFFICIAL quick reference. Decisions made using this report are the sole responsibility of the user, not the app\'s creator.', M, H - 26);
+      doc.text('Based on T.O. 1C-135-5-2 (Change 8, 1 May 96) and the -2-2 series T.O.  KC-135A/D/E/R/T.  Verify against current T.O.s.', M, H - 17);
       doc.setFont('helvetica', 'bold');
-      doc.text('CGKC  |  ' + (meta.tail || 'No tail #') + '  |  Page ' + p + ' of ' + pages, W - M, H - 26, { align: 'right' });
+      doc.text('CGKC  |  ' + (clean(meta.tail) || 'No tail #') + '  |  Page ' + p + ' of ' + pages, W - M, H - 26, { align: 'right' });
     }
     return doc;
   }

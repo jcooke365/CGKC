@@ -11,6 +11,8 @@
   var LEMAC = 786.2;
   var MAC_FACTOR = 2.419;
   var AFT_LIMIT_PCT = 37; // C41
+  // Not in the spreadsheet: a non-blocking sanity check to catch typos such as 67 for 6.7.
+  var DENSITY_MIN = 6.0, DENSITY_MAX = 7.2;
 
   // Fuel tanks: rows 8-17. maxWeight = the spreadsheet's FUEL ERROR limit (column G).
   // `x` passed to each arm curve is gallons, computed exactly as in the sheet:
@@ -30,6 +32,14 @@
 
   var p = Math.pow;
 
+  // Excel and LibreOffice round to 15 significant digits before comparing two numbers,
+  // so e.g. 26545.48 / 7.19 (= 3692.0000000000005 in binary floating point) counts as
+  // "<= 3692". These helpers reproduce that, so branch choices match the spreadsheet exactly.
+  function xl(v) { return v === 0 || !isFinite(v) ? v : Number(v.toPrecision(15)); }
+  function le(a, b) { return xl(a) <= xl(b); }
+  function lt(a, b) { return xl(a) < xl(b); }
+  function gt(a, b) { return xl(a) > xl(b); }
+
   // C8 / C13
   function armReserve(x) {
     return -0.0002315 * p(x, 2) + 0.02154 * p(x, 1.5) + 9.81 * p(x, 0.5) - 0.6816 * x + 1007.68;
@@ -44,18 +54,18 @@
   }
   // C14
   function armFwdBody(x) {
-    if (x <= 1231) return -0.000003029 * p(x, 2.5) + 0.00018168 * p(x, 2) + -0.134 * x + 555.16;
+    if (le(x, 1231)) return -0.000003029 * p(x, 2.5) + 0.00018168 * p(x, 2) + -0.134 * x + 555.16;
     return -0.00000003622 * p(x, 2.5) + 0.00005623 * p(x, 1.75) - 0.02903 * x + 528.28;
   }
   // C15
   function armCenterWing(x) {
-    if (x <= 3692) return 8.802e-18 * p(x, 5) - 0.000000885 * p(x, 2) - 3.0868 * p(x, 0.25) + 767.61;
+    if (le(x, 3692)) return 8.802e-18 * p(x, 5) - 0.000000885 * p(x, 2) - 3.0868 * p(x, 0.25) + 767.61;
     return -0.0000000001489 * p(x, 3) + 0.00000187 * p(x, 2) - 0.009244 * x + 753.32;
   }
   // C16
   function armAftBody(x) {
-    if (x <= 769) return -0.00000204 * p(x, 2.5) + 0.00009122 * p(x, 2) + 0.010346 * x + 1048.02;
-    if (x < 5385) return 0.00468 * p(x, 1.25) - 0.10557 * x + 0.641 * p(x, 0.75) + 1045.41;
+    if (le(x, 769)) return -0.00000204 * p(x, 2.5) + 0.00009122 * p(x, 2) + 0.010346 * x + 1048.02;
+    if (lt(x, 5385)) return 0.00468 * p(x, 1.25) - 0.10557 * x + 0.641 * p(x, 0.75) + 1045.41;
     return -0.00000001524 * p(x, 3) + 0.00026158 * p(x, 2) - 1.4964 * x + 3948.6;
   }
   // C17
@@ -66,10 +76,22 @@
   function isBlank(v) {
     return v === undefined || v === null || (typeof v === 'string' && v.trim() === '');
   }
+  /**
+   * Strict number parser for typed entries. Returns null for blank, NaN for anything that
+   * is not a plain decimal number. Accepts:
+   *   1234   1234.5   -700   +5   .5
+   *   104,835   1,234,567.5   (US thousands separators)
+   *   6,7   78892,3          (decimal comma, as typed on phones set to a European region)
+   * Rejects: 1e5, 0x10, Infinity, 1.234,5, 12abc, etc.
+   */
   function num(v) {
+    if (typeof v === 'number') return isFinite(v) ? v : NaN;
     if (isBlank(v)) return null;
-    var n = typeof v === 'number' ? v : Number(String(v).replace(/,/g, '').trim());
-    return isFinite(n) ? n : NaN;
+    var s = String(v).replace(/[\u2212\u2012\u2013\u2014\uFE63\uFF0D]/g, '-').replace(/[\s\u00A0\u202F]+/g, '');
+    if (/^[+-]?\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) s = s.replace(/,/g, '');   // 104,835
+    else if (/^[+-]?\d*,\d+$/.test(s)) s = s.replace(',', '.');                // 6,7
+    if (!/^[+-]?(\d+\.?\d*|\.\d+)$/.test(s)) return NaN;
+    return Number(s);
   }
 
   /**
@@ -82,7 +104,8 @@
   function calculate(input) {
     input = input || {};
     var errors = [];
-    var r = { tanks: [], cargo: [], errors: errors };
+    var warnings = [];
+    var r = { tanks: [], cargo: [], errors: errors, warnings: warnings };
 
     var density = num(input.density);
     if (density === null) density = 6.7;            // D4 default
@@ -91,13 +114,18 @@
       density = NaN;
     }
     r.density = density;
+    if (isFinite(density) && (density < DENSITY_MIN || density > DENSITY_MAX)) {
+      warnings.push('Fuel density ' + density + ' lb/gal is outside the usual ' + DENSITY_MIN + '–' + DENSITY_MAX + ' range. Check the entry.');
+    }
 
     var basicWeight = num(input.basicWeight);
     var basicMoment = num(input.basicMoment);
     if (basicWeight === null) errors.push('Enter the aircraft basic weight.');
     else if (isNaN(basicWeight) || basicWeight <= 0) errors.push('Basic weight must be a number greater than 0.');
     if (basicMoment === null) errors.push('Enter the aircraft basic moment.');
-    else if (isNaN(basicMoment)) errors.push('Basic moment must be a number.');
+    else if (isNaN(basicMoment) || basicMoment <= 0) errors.push('Basic moment must be a number greater than 0.');
+    r.basicWeight = basicWeight;
+    r.basicMoment = basicMoment;
 
     // ---- Fuel (rows 8-19) ----
     var fuel = input.fuel || {};
@@ -109,7 +137,7 @@
       if (isNaN(w) || w < 0) {
         row.error = 'Invalid weight';
         fuelError = true;
-      } else if (w > t.maxWeight) {                // G8:G17
+      } else if (gt(w, t.maxWeight)) {              // G8:G17
         row.error = 'FUEL ERROR (max ' + t.maxWeight.toLocaleString('en-US') + ')';
         fuelError = true;
       }
@@ -131,7 +159,7 @@
     (input.cargo || []).forEach(function (c, i) {
       var w = num(c.weight), a = num(c.arm);
       var row = { desc: c.desc || '', weight: w, arm: a, moment: null, error: null };
-      if (w === null && a === null) { r.cargo.push(row); return; }   // unused row
+      if ((w === null || w === 0) && a === null) { r.cargo.push(row); return; }   // unused row
       if (w === null || a === null) row.error = 'Needs weight and arm';
       else if (isNaN(w)) row.error = 'Invalid weight';
       else if (isNaN(a)) row.error = 'Invalid arm';
@@ -159,7 +187,7 @@
       } else {
         r.cgArm = r.adjustedMoment * 1000 / r.adjustedWeight;           // C39
         r.percentMAC = (r.cgArm - LEMAC) / MAC_FACTOR;                  // B41
-        r.exceedsAft = r.percentMAC > AFT_LIMIT_PCT;                    // C41
+        r.exceedsAft = gt(r.percentMAC, AFT_LIMIT_PCT);                 // C41
         r.limitMessage = r.exceedsAft ? 'EXCEEDS AFT C.G. LIMIT' : 'USE T.O. LIMITS';
       }
     }
@@ -167,7 +195,7 @@
     return r;
   }
 
-  var api = { calculate: calculate, TANKS: TANKS, LEMAC: LEMAC, MAC_FACTOR: MAC_FACTOR, AFT_LIMIT_PCT: AFT_LIMIT_PCT };
+  var api = { calculate: calculate, parseNumber: num, TANKS: TANKS, LEMAC: LEMAC, MAC_FACTOR: MAC_FACTOR, AFT_LIMIT_PCT: AFT_LIMIT_PCT };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.CGKC = api;
 })(this);
