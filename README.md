@@ -1,8 +1,8 @@
 # CGKC — KC-135 Center of Gravity Calculator
 
 **Web app (iPhone & Android):** https://jcooke365.github.io/CGKC/ — open in Safari/Chrome and *Add to Home Screen*.
-GitHub Pages publishes the `main` branch automatically on every push; the top-level `index.html` redirects to `www/`.
-`.github/workflows/test.yml` re-runs the spreadsheet comparison tests on every push — check for a green tick before telling people to update.
+Every push to `main` runs the spreadsheet tests and, if they pass, republishes the site (`.github/workflows/pages.yml`).
+The top-level `index.html` redirects to `www/`, so both https://jcooke365.github.io/CGKC/ and …/CGKC/www/ work.
 
 Phone app (Android + iPhone) that reproduces the **KC-135 CG Calculator spreadsheet, Version 1.0**
 (based on T.O. 1C-135-5-2, Change 8, 1 May 96, and the -2-2 series T.O.).
