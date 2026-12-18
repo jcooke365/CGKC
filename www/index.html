@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4f6fb">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="CGKC">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>CGKC</title>
+<script>
+  // Apply saved theme before first paint (no flash).
+  (function () {
+    var p = 'system'; try { p = localStorage.getItem('cgkc.theme') || 'system'; } catch (e) {}
+    var dark = p === 'dark' || (p === 'system' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  })();
+</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="var(--accent)"/><path d="M16 4a12 12 0 0 1 12 12H16Zm0 24A12 12 0 0 1 4 16h12Z" fill="#fff"/></svg>
+    <div><h1>CGKC</h1><span class="sub">KC-135 Center of Gravity</span></div>
+  </div>
+  <button id="themeBtn" class="icon-btn" type="button" aria-label="Toggle dark mode">
+    <svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
+    <svg class="moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg>
+  </button>
+  <button id="clearBtn" class="icon-btn" type="button" aria-label="Clear all entries">
+    <svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/></svg>
+  </button>
+</header>
+
+<main>
+  <!-- Install prompt (web version only) -->
+  <section class="install" id="install" hidden>
+    <div class="install-txt">
+      <b class="install-title">Install CGKC on this phone</b>
+      <span id="installHow"></span>
+    </div>
+    <button type="button" class="primary small" id="installBtn" hidden>Install</button>
+    <button type="button" class="del" id="installClose" aria-label="Dismiss"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </section>
+
+  <!-- Live result -->
+  <section class="hero" id="hero">
+    <div class="hero-top">
+      <div>
+        <div class="eyebrow">C.G. as % of MAC</div>
+        <div class="big"><span id="pctMac">–</span><small>%</small></div>
+        <div id="limitMsg" class="status">Enter aircraft data</div>
+      </div>
+      <dl class="stats">
+        <div><dt>C.G. arm</dt><dd><span id="cgArm">–</span> <i>in</i></dd></div>
+        <div><dt>Weight</dt><dd><span id="adjWt">–</span> <i>lb</i></dd></div>
+        <div><dt>Moment</dt><dd id="adjMom">–</dd></div>
+      </dl>
+    </div>
+    <div class="gauge" aria-hidden="true">
+      <div class="track"><div class="zone"></div><div class="limit"><span>AFT 37%</span></div><div class="marker" id="marker"></div></div>
+      <div class="ticks"><span>0</span><span>10</span><span>20</span><span>30</span><span>40</span><span>50</span></div>
+    </div>
+    <ul id="errors" class="errors"></ul>
+  </section>
+
+  <!-- 1 Aircraft -->
+  <section class="card" data-sec="aircraft">
+    <button class="sec-head" type="button"><span class="num">1</span><span class="ttl">Aircraft</span><span class="chip" id="chipAircraft"></span><span class="chev"></span></button>
+    <div class="sec-body"><div class="inner">
+      <div class="grid2">
+        <label class="field"><span>Tail number</span><input id="tail" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. 58-0100"></label>
+        <label class="field"><span>Prepared by</span><input id="preparedBy" type="text" autocomplete="off" spellcheck="false" placeholder="Optional"></label>
+        <label class="field"><span>Basic weight <em>lb</em></span><input id="basicWeight" type="text" inputmode="decimal" autocomplete="off"></label>
+        <label class="field"><span>Basic moment <em>/1000</em></span><input id="basicMoment" type="text" inputmode="decimal" autocomplete="off"></label>
+        <label class="field"><span>Fuel density <em>lb/gal</em></span><input id="density" type="text" inputmode="decimal" autocomplete="off" placeholder="6.7"></label>
+      </div>
+    </div></div>
+  </section>
+
+  <!-- 2 Fuel -->
+  <section class="card" data-sec="fuel">
+    <button class="sec-head" type="button"><span class="num">2</span><span class="ttl">Fuel</span><span class="chip" id="chipFuel"></span><span class="chev"></span></button>
+    <div class="sec-body"><div class="inner">
+      <p class="hint">Ensure the aircraft has the forward body tank cell configuration shown. Leave a tank blank (or 0) if empty.</p>
+      <div id="fuelList"></div>
+      <div class="total"><span>Total fuel</span><b><span id="fuelWt">0</span> lb</b><b id="fuelMom">0.0</b></div>
+    </div></div>
+  </section>
+
+  <!-- 3 Cargo -->
+  <section class="card" data-sec="cargo">
+    <button class="sec-head" type="button"><span class="num">3</span><span class="ttl">Cargo / Equipment</span><span class="chip" id="chipCargo"></span><span class="chev"></span></button>
+    <div class="sec-body"><div class="inner">
+      <p class="hint">Items added to or removed from the basic weight. Pick <b>Remove</b> for items taken off the aircraft (engines, flight controls, etc.). Arms are always positive.</p>
+      <div id="cargoList"></div>
+      <button id="addCargo" class="add" type="button"><span>＋</span> Add item</button>
+      <div class="total"><span>Total cargo +/-</span><b><span id="cargoWt">0</span> lb</b><b id="cargoMom">0.0</b></div>
+    </div></div>
+  </section>
+
+  <!-- 4 Report -->
+  <section class="card" data-sec="report">
+    <button class="sec-head" type="button"><span class="num">4</span><span class="ttl">Report</span><span class="chip" id="chipReport"></span><span class="chev"></span></button>
+    <div class="sec-body"><div class="inner">
+      <p class="hint">Creates a PDF with all inputs, every tank arm and moment, cargo changes, the step-by-step C.G. computation and a signature block. Save it to Files / Drive or share it.</p>
+      <button id="pdfBtn" class="primary" type="button">
+        <svg viewBox="0 0 24 24"><path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M4.5 17v2.5h15V17"/></svg> Save PDF report
+      </button>
+    </div></div>
+  </section>
+
+  <section class="card about">
+    <div class="appearance">
+      <span>Appearance</span>
+      <div class="seg" id="themeSeg"><button type="button" data-v="system">System</button><button type="button" data-v="light">Light</button><button type="button" data-v="dark">Dark</button></div>
+    </div>
+    <p>Calculations reproduce the KC-135 CG Calculator spreadsheet (Version 1.0), based on T.O. 1C-135-5-2 (Change 8, 1 May 96) and the -2-2 series technical order, created by Jeff Guesman (Maine ANG) and approved/distributed by OC-ALC, Tinker AFB OK.</p>
+    <p>%MAC = (C.G. arm − 786.2) ÷ 2.419. Above 37% MAC is flagged as exceeding the aft C.G. limit; otherwise use T.O. limits. KC-135A/D/E/R/T. Always verify results against the current technical orders.</p>
+  </section>
+</main>
+
+<div class="dock" id="dock">
+  <button class="dock-res" id="dockRes" type="button"><span class="dot"></span><b id="dockMac">–</b><span id="dockMsg">Enter aircraft data</span></button>
+  <button class="dock-pdf" id="dockPdf" type="button" aria-label="Save PDF report">
+    <svg viewBox="0 0 24 24"><path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M4.5 17v2.5h15V17"/></svg> PDF
+  </button>
+</div>
+<div class="toast" id="toast"></div>
+
+<template id="fuelRow">
+  <div class="tank">
+    <div class="tname"><b></b><small></small></div>
+    <input type="text" inputmode="decimal" autocomplete="off" placeholder="0">
+    <div class="tvals"><span class="arm">–</span><span class="mom">–</span></div>
+    <div class="bar"><i></i></div>
+    <div class="err"></div>
+  </div>
+</template>
+
+<template id="cargoRow">
+  <div class="cargo">
+    <div class="crow1">
+      <input class="desc" type="text" placeholder="Description (optional)" autocomplete="off">
+      <div class="seg sign"><button type="button" class="on" data-sign="1">Add</button><button type="button" data-sign="-1">Remove</button></div>
+      <button type="button" class="del" aria-label="Delete item"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="crow2">
+      <label><span>Weight <em>lb</em></span><input class="w" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label><span>Arm <em>in</em></span><input class="a" type="text" inputmode="decimal" autocomplete="off"></label>
+      <div class="m"><span>Moment</span><b>–</b></div>
+    </div>
+    <div class="rowerr"></div>
+  </div>
+</template>
+
+<script src="vendor/jspdf.umd.min.js"></script>
+<script src="vendor/jspdf.plugin.autotable.min.js"></script>
+<script src="calc.js"></script>
+<script src="pdf.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

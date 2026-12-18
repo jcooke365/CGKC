@@ -1,0 +1,24 @@
+{
+  "name": "cgkc",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CGKC - KC-135 center of gravity calculator",
+  "scripts": {
+    "test": "node test/unit.js",
+    "sync": "cap sync"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.6.11",
+    "@capacitor/core": "^7.6.11",
+    "@capacitor/filesystem": "^7.1.9",
+    "@capacitor/ios": "^7.6.11",
+    "@capacitor/share": "^7.0.4",
+    "@capacitor/status-bar": "^7.0.6",
+    "jspdf": "^4.2.1",
+    "jspdf-autotable": "^5.0.9"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^7.6.11"
+  }
+}

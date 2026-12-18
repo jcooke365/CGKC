@@ -1,0 +1,10 @@
+{
+  "appId": "com.cgkc.app",
+  "appName": "CGKC",
+  "webDir": "www",
+  "android": { "allowMixedContent": false, "adjustMarginsForEdgeToEdge": "auto" },
+  "ios": { "contentInset": "never" },
+  "plugins": {
+    "StatusBar": { "overlaysWebView": false, "style": "LIGHT", "backgroundColor": "#f4f6fb" }
+  }
+}
